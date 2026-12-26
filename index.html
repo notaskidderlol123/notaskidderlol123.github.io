@@ -1,38 +1,129 @@
 <!DOCTYPE html>
 <html>
-<head><title>get key</title></head>
+<head>
+    <title>get key</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            width: 320px;
+        }
+        h2 { margin: 0 0 20px; font-size: 20px; }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:hover { background: #1d4ed8; }
+        .key-box {
+            background: #0f0f0f;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-family: monospace;
+            font-size: 15px;
+            word-break: break-all;
+            cursor: pointer;
+        }
+        .copied { color: #4ade80; font-size: 13px; margin-top: 8px; }
+        .sub { font-size: 13px; color: #888; margin-top: 10px; }
+    </style>
+</head>
 <body>
-    <h2 id="status">verifying...</h2>
-    <div id="key-display" style="display:none;">
-        <p>your key: <code id="key-text"></code></p>
-        <button onclick="navigator.clipboard.writeText(document.getElementById('key-text').textContent)">copy</button>
+    <div class="card">
+        <div id="gate-view">
+            <h2>get 24h key</h2>
+            <button onclick="start_gate()">get key</button>
+        </div>
+
+        <div id="verify-view" style="display:none;">
+            <h2>verifying...</h2>
+        </div>
+
+        <div id="key-view" style="display:none;">
+            <h2>your key — valid 24h</h2>
+            <div class="key-box" id="key-text" onclick="copy_key()"></div>
+            <div class="copied" id="copied-msg" style="display:none;">copied</div>
+            <div class="sub">tap the key to copy</div>
+        </div>
+
+        <div id="error-view" style="display:none;">
+            <h2 id="error-text"></h2>
+            <button onclick="location.href = location.pathname">try again</button>
+        </div>
     </div>
 
     <script>
         const WORKER_URL = 'https://buildnowgg.minsware.workers.dev';
+        const LOOTLABS_LOCKER_URL = 'https://loot-link.com/s?UMUfHvRm'; 
 
-        const params = new URLSearchParams(window.location.search);
-        const token = params.get('token'); 
+        function start_gate() {
+            window.location.href = LOOTLABS_LOCKER_URL;
+        }
 
-        if (!token) {
-            document.getElementById('status').textContent = 'no token found, use the official link';
-        } else {
-            fetch(`${WORKER_URL}/api/create`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ token })
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (data.key) {
-                    document.getElementById('status').textContent = 'key generated (valid 24h):';
-                    document.getElementById('key-text').textContent = data.key;
-                    document.getElementById('key-display').style.display = 'block';
-                } else {
-                    document.getElementById('status').textContent = 'error: ' + data.error;
-                }
+        function show(view) {
+            ['gate-view', 'verify-view', 'key-view', 'error-view'].forEach(id => {
+                document.getElementById(id).style.display = id === view ? 'block' : 'none';
             });
         }
+
+        function copy_key() {
+            const text = document.getElementById('key-text').textContent;
+            navigator.clipboard.writeText(text);
+            const msg = document.getElementById('copied-msg');
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 1500);
+        }
+
+        async function verify() {
+            const params = new URLSearchParams(window.location.search);
+            const token = params.get('token'); 
+
+            if (!token) return; 
+
+            show('verify-view');
+
+            try {
+                const res = await fetch(`${WORKER_URL}/api/create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token })
+                });
+                const data = await res.json();
+
+                if (data.key) {
+                    document.getElementById('key-text').textContent = data.key;
+                    show('key-view');
+                } else {
+                    document.getElementById('error-text').textContent = 'error: ' + (data.error || 'unknown');
+                    show('error-view');
+                }
+            } catch (e) {
+                document.getElementById('error-text').textContent = 'network error, try again';
+                show('error-view');
+            }
+        }
+
+        verify();
     </script>
 </body>
 </html>
