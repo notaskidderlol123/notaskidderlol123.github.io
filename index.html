@@ -9,10 +9,10 @@
     </div>
 
     <script>
-        const WORKER_URL = 'https://your-worker-name.your-subdomain.workers.dev'; // FILL: your worker url from step 5
+        const WORKER_URL = 'https://buildnowgg.minsware.workers.dev';
 
         const params = new URLSearchParams(window.location.search);
-        const token = params.get('token'); // FILL: confirm actual param name from lootlabs dashboard
+        const token = params.get('token'); 
 
         if (!token) {
             document.getElementById('status').textContent = 'no token found, use the official link';
