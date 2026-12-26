@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head><title>get key</title></head>
+<body>
+    <h2 id="status">verifying...</h2>
+    <div id="key-display" style="display:none;">
+        <p>your key: <code id="key-text"></code></p>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('key-text').textContent)">copy</button>
+    </div>
+
+    <script>
+        const WORKER_URL = 'https://your-worker-name.your-subdomain.workers.dev'; // FILL: your worker url from step 5
+
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('token'); // FILL: confirm actual param name from lootlabs dashboard
+
+        if (!token) {
+            document.getElementById('status').textContent = 'no token found, use the official link';
+        } else {
+            fetch(`${WORKER_URL}/api/create`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.key) {
+                    document.getElementById('status').textContent = 'key generated (valid 24h):';
+                    document.getElementById('key-text').textContent = data.key;
+                    document.getElementById('key-display').style.display = 'block';
+                } else {
+                    document.getElementById('status').textContent = 'error: ' + data.error;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
